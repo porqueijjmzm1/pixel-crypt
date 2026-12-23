@@ -9,6 +9,7 @@ Play it: https://porqueijjmzm1.github.io/pixel-crypt/
 - Five maps: the crypt, the plains, the frozen peaks, the sunken dunes and the ember pits.
 - Nine bosses, each dropping its own weapon with a signature move.
 - Every hit fills the bar under a boss's health. Fill it to stagger the boss, then get close and attack for a critical hit.
+- Bleed, poison, burn and frost, for you and against you. Tinted enemies carry one, and big elites drop weapons that use them: the Blood katana, the Plague mace and the Frost crossbow.
 - Over forty upgrades and abilities.
 - **Boss rush**: all nine bosses in a row, with upgrades between fights.
 
