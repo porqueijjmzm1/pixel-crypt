@@ -6,7 +6,7 @@ Play it: https://porqueijjmzm1.github.io/pixel-crypt/
 
 ## Multiplayer
 
-Pick **Play with friends**, host a game and send the link or the 5-letter code to up to 3 people. The host's browser runs the world, so the run ends if the host closes the page. Connections are direct (WebRTC through PeerJS), which means players can see each other's IP address.
+Pick **Play with friends**, host a game and send the link or the 5-letter code to up to 3 people. The host's browser runs the world, so the run ends if the host closes the page. Connections are direct (WebRTC through PeerJS), which means players can see each other's IP address. If a network blocks direct connections, the game switches by itself to an encrypted relay through a public MQTT server, with slightly more delay.
 
 ## Phones and tablets
 

@@ -287,7 +287,7 @@ body.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;ov
       <button class="btn" id="chostb">Host a game</button>
       <label class="fld">Friend's code <input id="code" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <button class="btn alt" id="cjoinb">Join</button>
-      <p class="fine">Players connect straight to each other, so they can see each other's IP address. Play with people you trust.</p>
+      <p class="fine">Players connect straight to each other when they can, so they can see each other's IP address. If a network blocks that, the game goes encrypted through a public relay. Play with people you trust.</p>
     </div>
     <div id="clobby" style="display:none">
       <div id="ccode"></div>
@@ -933,7 +933,7 @@ const BOSSES = ['boss', 'king', 'lich', 'drake', 'bull', 'tank'];
 TYPES.bat.fly = 1;
 
 /* ================= state ================= */
-const NET = { on: false, host: false, client: false, run: false, id: 0, name: 'Hero', code: '', list: [], mates: new Map(), guests: new Map(), byId: new Map(), hits: new Map(), fx: [], ev: [], tg: [], n: 0, eid: 0, stamp: 0, snapT: 0, flushT: 0, last: 0, beat: 0, wipe: 0, frz: 0, apply: false, wait: false, peer: null, up: null, worker: null };
+const NET = { turn: 0, relay: null, on: false, host: false, client: false, run: false, id: 0, name: 'Hero', code: '', list: [], mates: new Map(), guests: new Map(), byId: new Map(), hits: new Map(), fx: [], ev: [], tg: [], n: 0, eid: 0, stamp: 0, snapT: 0, flushT: 0, last: 0, beat: 0, wipe: 0, frz: 0, apply: false, wait: false, peer: null, up: null, worker: null };
 let me = null, rec = 0;                    // me: my own hero, even while an enemy is looking at someone else's (P)
 const ev = (...a) => { if (NET.host && NET.run && NET.ev.length < 900) NET.ev.push(a); }, crew = () => NET.host ? 1 + NET.mates.size : 1;
 let state = 'menu', P, S, ups = {}, enemies = [], shots = [], eshots = [], gems = [], parts = [], fxs = [], waves = [], dnums = [];
@@ -2585,20 +2585,87 @@ function say(t, bad) { $('cstat').textContent = t; $('cstat').style.color = bad 
 function loadPeer() {
   if (window.Peer) return Promise.resolve(); return wait(new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'; s.integrity = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('Could not load the connection library.')); document.head.appendChild(s); }), 12000, 'Could not load the connection library.');
 }
-function openPeer(id) { return wait(new Promise((ok, no) => { const p = NET.peer = id ? new Peer(id) : new Peer(); p.on('open', () => ok(p)); p.on('error', e => no(e)); }), 15000, 'The matchmaking server did not answer.'); }
+function openPeer(id) { return wait(new Promise((ok, no) => { const p = NET.peer = id ? new Peer(id, { config: ICE }) : new Peer({ config: ICE }); p.on('open', () => ok(p)); p.on('error', e => no(e)); }), 15000, 'The matchmaking server did not answer.'); }
+/* ---- backup path: when two networks refuse a direct connection, the same messages travel, encrypted, through a public MQTT server ---- */
+const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...b].map(v => v.toString(16).padStart(2, '0')).join('');
+function glue(...a) { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; }
+const u32 = n => new Uint8Array([n >>> 24, n >>> 16, n >>> 8, n]), getU32 = (b, i) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+const mqStr = s => { const b = utf.encode(s); return glue([b.length >> 8, b.length & 255], b); };
+function mqPack(head, body) { const l = []; let n = body.length; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; l.push(d); } while (n); return glue([head], l, body); }
+// one MQTT connection that keeps itself alive
+function broker(url, topic, onReady, onMsg) {
+  const b = { up: false, dead: false, ws: null }; let buf = new Uint8Array(0), beat = 0;
+  const open = () => {
+    if (b.dead) return; let ws; try { ws = b.ws = new WebSocket(url, 'mqtt'); } catch (e) { return; } ws.binaryType = 'arraybuffer'; buf = new Uint8Array(0);
+    ws.onopen = () => ws.send(mqPack(0x10, glue(mqStr('MQTT'), [4, 2, 0, 60], mqStr('pxc' + hex(crypto.getRandomValues(new Uint8Array(8)))))));
+    ws.onclose = () => { b.up = false; clearInterval(beat); if (!b.dead) setTimeout(open, 2000); };
+    ws.onmessage = e => {
+      buf = buf.length ? glue(buf, new Uint8Array(e.data)) : new Uint8Array(e.data);
+      for (;;) {
+        if (buf.length < 2) return; let n = 0, m = 1, i = 1, d; do { if (i >= buf.length) return; d = buf[i++]; n += (d & 127) * m; m *= 128; } while (d & 128 && i < 6); if (n > 4e5) { ws.close(); return; } if (buf.length < i + n) return;
+        const kind = buf[0] >> 4, body = buf.slice(i, i + n); buf = buf.slice(i + n);
+        if (kind === 2) { if (body[1]) { ws.close(); return; } ws.send(mqPack(0x82, glue([0, 1], mqStr(topic), [0]))); }
+        else if (kind === 9) { b.up = true; clearInterval(beat); beat = setInterval(() => { if (ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0])); }, 25000); onReady(b); }
+        else if (kind === 3) onMsg(b, body.slice(2 + body[0] * 256 + body[1]));
+      }
+    };
+  };
+  b.pub = (to, bytes) => { if (b.up && b.ws.readyState === 1) b.ws.send(mqPack(0x30, glue(mqStr(to), bytes))); };
+  b.close = () => { b.dead = true; b.up = false; clearInterval(beat); if (b.ws) b.ws.close(); }; open(); return b;
+}
+// looks like a PeerJS connection; numbered packets are put back in order and asked for again if one goes missing
+function relayLink(br, out) {
+  const c = { open: true, relay: true, busy: () => br.ws && br.ws.bufferedAmount > 1e5 }, on = {}, sent = new Map(), early = new Map(); let q = [], seq = 0, next = 1, gapT = 0;
+  const fire = (n, v) => { for (const f of on[n] || []) f(v); };
+  c.on = (n, f) => { (on[n] = on[n] || []).push(f); };
+  c.send = d => { if (!c.open) return; const bin = d instanceof ArrayBuffer; if (bin) q = q.filter(i => i[0] !== 1); q.push([bin ? 1 : 0, bin ? new Uint8Array(d) : utf.encode(d)]); };
+  const flush = () => { if (!q.length) return; const pk = glue([0], u32(++seq), ...q.flatMap(([k, b]) => [[k], u32(b.length), b])); q = []; sent.set(seq, pk); sent.delete(seq - 150); out(pk); };
+  const tick = setInterval(() => { flush(); const now = performance.now(); if (early.size && now - gapT > 300) { gapT = now; const miss = []; for (let i = next, top = Math.max(...early.keys()); i < top && miss.length < 40; i++) if (!early.has(i)) miss.push(u32(i)); out(glue([1], ...miss)); } }, 80);
+  c.take = b => {
+    if (!c.open) return; if (b[0] === 1) { for (let i = 1; i + 4 <= b.length; i += 4) { const pk = sent.get(getU32(b, i)); if (pk) out(pk); } return; }
+    const n = getU32(b, 1); if (n < next || n > next + 400) return; if (!early.size) gapT = performance.now(); early.set(n, b);
+    while (early.has(next) && c.open) { const p = early.get(next); early.delete(next++); gapT = performance.now(); for (let i = 5; i + 5 <= p.length && c.open;) { const k = p[i], l = getU32(p, i + 1), v = p.slice(i + 5, i + 5 + l); i += 5 + l; if (k === 2) { c.end(); return; } fire('data', k === 1 ? v.buffer : unutf.decode(v)); } }
+  };
+  c.end = () => { if (!c.open) return; c.open = false; clearInterval(tick); fire('close'); };
+  c.close = () => { if (!c.open) return; q.push([2, new Uint8Array(0)]); flush(); c.end(); }; return c;
+}
+async function openRelay(code, host, found) {
+  const r = { links: new Map(), dead: false, list: [] }, sid = crypto.getRandomValues(new Uint8Array(8));
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf.encode('pixelcrypt1'), iterations: 1e5 }, await crypto.subtle.importKey('raw', utf.encode(code), 'PBKDF2', false, ['deriveBits']), 512));
+  const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']), room = 'pixelcrypt1/' + hex(bits.slice(32, 48)), up = room + '/h', down = id => room + '/g/' + id;
+  const seal = async (to, b, id, pk) => { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: glue(id, [host ? 1 : 0]) }, key, pk); b.pub(to, glue(host ? [] : id, iv, new Uint8Array(ct))); };
+  const got = async (b, m) => {
+    if (r.dead || m.length < 29) return; const id = host ? m.slice(0, 8) : sid; if (host) m = m.slice(8); let pk; try { pk = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: m.slice(0, 12), additionalData: glue(id, [host ? 0 : 1]) }, key, m.slice(12))); } catch (e) { return; }
+    if (r.dead) return; const h = hex(id) + r.list.indexOf(b); let c = r.links.get(h);
+    if (pk[0] === 2) { if (host) seal(down(hex(id)), b, id, new Uint8Array([3])); return; }
+    if (pk[0] === 3) { if (!host && !r.links.size) { c = relayLink(b, p => seal(up, b, id, p)); r.links.set(h, c); found(c); } return; }
+    if (!c) { if (!host || pk[0] || getU32(pk, 1) !== 1 || r.links.size > 11) return; c = relayLink(b, p => seal(down(hex(id)), b, id, p)); r.links.set(h, c); c.on('close', () => setTimeout(() => r.links.delete(h), 5000)); found(c); }
+    c.take(pk);
+  };
+  r.close = () => { if (r.dead) return; r.dead = true; for (const c of r.links.values()) c.close(); clearInterval(r.ask); setTimeout(() => r.list.forEach(b => b.close()), 600); };
+  BROKERS.forEach(u => r.list.push(broker(u, host ? up : down(hex(sid)), none, got)));
+  // a guest knocks until the host answers on one of them
+  if (!host) { let k = 0; r.ask = setInterval(() => { if (r.links.size) { clearInterval(r.ask); return; } k++; r.list.forEach((b, i) => { if (b.up && (k + i) % 3 === 0 && (!i || k > 8 || !r.list[0].up)) seal(up, b, sid, new Uint8Array([2])); }); }, 250); }
+  return r;
+}
 const why = e => ({ 'peer-unavailable': 'No game with that code. Check it with your friend.', 'browser-incompatible': 'This browser cannot do multiplayer.', network: 'Could not reach the matchmaking server.', 'server-error': 'Could not reach the matchmaking server.' })[e && e.type] || (e && !e.type && e.message) || 'Could not connect.';
 const newCode = () => { const a = new Uint32Array(5), c = 'ABCDEFGHJKMNPQRSTUVWXYZ'; crypto.getRandomValues(a); return [...a].map(v => c[v % c.length]).join(''); };
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 14) || 'Hero';
 const post = (c, o) => { if (c.open) try { c.send(typeof o === 'string' || o instanceof ArrayBuffer ? o : JSON.stringify(o)); } catch (e) {} };
-const busy = c => c.dataChannel && c.dataChannel.bufferedAmount > 2e5;
+const busy = c => c.relay ? c.busy() : c.dataChannel && c.dataChannel.bufferedAmount > 2e5;
 function parse(d) { if (typeof d !== 'string' || d.length > 3e5) return null; try { const o = JSON.parse(d); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
 function netReset() { NET.fx = []; NET.ev = []; NET.hits.clear(); NET.byId.clear(); NET.wipe = 0; NET.snapT = 0; NET.flushT = 0; for (const m of NET.mates.values()) { m.seen = false; m.dead = false; m.safe = true; } }
 async function hostGame() {
-  if (NET.on || NET.wait) return; NET.wait = true; say('Opening your game...');
+  if (NET.on || NET.wait) return; NET.wait = true; say('Opening your game...'); const turn = ++NET.turn;
   try {
-    await loadPeer(); let p; for (let i = 0; ; i++) { NET.code = newCode(); try { p = await openPeer('pixelcrypt1-' + NET.code); break; } catch (e) { if (NET.peer) NET.peer.destroy(); if (i > 2 || !e || e.type !== 'unavailable-id') throw e; } }
-    Object.assign(NET, { on: true, host: true, client: false, id: 0, run: false }); p.on('connection', onGuest); p.on('disconnected', () => { if (NET.peer === p && !p.destroyed) setTimeout(() => { if (NET.peer === p && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); }); startTicker(); say(''); lobby();
-  } catch (e) { leaveNet(why(e)); } finally { NET.wait = false; }
+    let p = null, bad = null; NET.code = newCode();
+    try { await loadPeer(); for (let i = 0; ; i++) { try { p = await openPeer('pixelcrypt1-' + NET.code); break; } catch (e) { if (NET.peer) NET.peer.destroy(); if (i > 2 || !e || e.type !== 'unavailable-id') throw e; NET.code = newCode(); } } } catch (e) { bad = e; NET.peer = null; }
+    let r = null; try { r = await openRelay(NET.code, true, onGuest); if (bad) await wait(new Promise(ok => { const t = setInterval(() => { if (r.dead || r.list.some(b => b.up)) { clearInterval(t); ok(); } }, 100); }), 10000, 'none'); } catch (e) { if (r) r.close(); r = null; if (bad) throw bad; }
+    if (turn !== NET.turn) { if (p) p.destroy(); if (r) r.close(); return; } NET.relay = r;
+    Object.assign(NET, { on: true, host: true, client: false, id: 0, run: false }); if (p) { p.on('connection', onGuest); p.on('disconnected', () => { if (NET.peer === p && !p.destroyed) setTimeout(() => { if (NET.peer === p && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); }); } startTicker(); say(''); lobby();
+  } catch (e) { if (turn === NET.turn) leaveNet(why(e)); } finally { NET.wait = false; }
 }
 function onGuest(c) {
   const g = { c, id: 0, last: performance.now() };
@@ -2616,13 +2683,23 @@ function onGuest(c) {
   const bye = () => { if (g.id && NET.guests.get(g.id) === g) { NET.guests.delete(g.id); dropMate(g.id); roster(); if (NET.run) banner(g.name + ' left'); } }; g.bye = bye; c.on('close', bye); c.on('error', bye);
 }
 function roster() { const l = [[0, NET.name], ...[...NET.guests.values()].map(g => [g.id, g.name])]; for (const g of NET.guests.values()) post(g.c, { who: l, map: mapPick }); NET.list = l; lobby(); }
+async function joinDirect(code) {
+  await loadPeer(); const p = await openPeer(), c = p.connect('pixelcrypt1-' + code, { reliable: true, serialization: 'raw' });
+  await wait(new Promise((ok, no) => { c.on('open', ok); c.on('error', no); p.on('error', no); }), 20000, 'Could not connect.'); return c;
+}
 async function joinGame() {
-  if (NET.on || NET.wait) return; const code = $('code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) { say('The code has 5 letters.', true); return; } NET.wait = true; say('Connecting...');
+  if (NET.on || NET.wait) return; const code = $('code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) { say('The code has 5 letters.', true); return; } NET.wait = true; say('Connecting...'); const turn = ++NET.turn;
+  let r = null, over = false, first = null; const t0 = performance.now(), later = ms => new Promise(ok => setTimeout(ok, ms));
   try {
-    await loadPeer(); const p = await openPeer(), c = NET.up = p.connect('pixelcrypt1-' + code, { reliable: true, serialization: 'raw' });
-    await wait(new Promise((ok, no) => { c.on('open', ok); c.on('error', no); p.on('error', no); }), 20000, 'Could not connect. A strict network or firewall may be blocking direct connections.');
-    Object.assign(NET, { on: true, host: false, client: true, run: false, code, last: performance.now() }); c.on('data', onHost); c.on('close', () => { if (NET.up === c) lost('The host left the game.'); }); post(c, { hello: NET.name }); startTicker(); say(''); lobby();
-  } catch (e) { leaveNet(why(e)); } finally { NET.wait = false; }
+    const direct = joinDirect(code).catch(e => { first = e || new Error('Could not connect.'); throw first; });
+    // the direct way gets a head start, then whichever answers wins
+    const spare = wait(new Promise((ok, no) => { openRelay(code, false, async c => { while (!first && !over && performance.now() - t0 < 4500) await later(100); ok(c); }).then(q => { r = q; if (over) q.close(); }, no); }), 16000, 'No answer from that game. Check the code, and that your friend still has the game open.');
+    const wrong = direct.catch(async e => { await later(e.type === 'peer-unavailable' ? 6000 : 20000); throw e; });       // nobody has that code: do not keep knocking for long
+    const c = await Promise.any([direct, Promise.race([spare, wrong])]).catch(e => { throw first && first.type === 'peer-unavailable' ? first : e.errors[1]; }); over = true;
+    if (turn !== NET.turn) { c.close(); if (r) r.close(); return; }
+    if (c.relay) { NET.relay = r; if (NET.peer) { NET.peer.destroy(); NET.peer = null; } } else if (r) r.close(); NET.up = c;
+    Object.assign(NET, { on: true, host: false, client: true, run: false, code, last: performance.now() }); c.on('data', onHost); c.on('close', () => { if (NET.up === c) lost('The host left the game.'); }); post(c, { hello: NET.name }); startTicker(); say(c.relay ? 'Connected through a relay, so expect slightly more delay.' : ''); lobby();
+  } catch (e) { over = true; if (r) r.close(); if (turn === NET.turn) leaveNet(why(e)); } finally { NET.wait = false; }
 }
 function onHost(d) {
   if (!NET.client) return; NET.last = performance.now(); if (d instanceof ArrayBuffer) { if (NET.run && state !== 'over') readSnap(d); return; }
@@ -2653,11 +2730,11 @@ function netTick() {
 }
 function lost(msg) { const playing = NET.run && state !== 'over' && state !== 'menu'; leaveNet(msg); if (playing) { gameOver(); $('newbest').textContent = msg; } else if (state === 'over') $('newbest').textContent = msg; }
 function leaveNet(msg) {
-  const p = NET.peer; Object.assign(NET, { on: false, host: false, client: false, run: false, peer: null, up: null, code: '', list: [] }); for (const id of [...NET.mates.keys()]) dropMate(id); NET.guests.clear(); netReset(); if (p) try { p.destroy(); } catch (e) {} if (NET.worker) { NET.worker.terminate(); NET.worker = null; } showNet(); lobby(); say(msg || '', !!msg);
+  const p = NET.peer, r = NET.relay; NET.turn++; NET.relay = null; Object.assign(NET, { on: false, host: false, client: false, run: false, peer: null, up: null, code: '', list: [] }); for (const id of [...NET.mates.keys()]) dropMate(id); NET.guests.clear(); netReset(); if (r) r.close(); if (p) try { p.destroy(); } catch (e) {} if (NET.worker) { NET.worker.terminate(); NET.worker = null; } showNet(); lobby(); say(msg || '', !!msg);
 }
 // a hidden or covered window stops drawing, but the host's world must go on
 function startTicker() { if (NET.worker) return; try { const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' })); NET.worker = new Worker(u); URL.revokeObjectURL(u); NET.worker.onmessage = () => { const n = performance.now(); if (n - last > 90) step(n, true); }; } catch (e) {} }
-addEventListener('pagehide', () => { if (NET.peer) NET.peer.destroy(); });
+addEventListener('pagehide', () => { if (NET.peer) NET.peer.destroy(); if (NET.relay) NET.relay.close(); });
 
 /* ---- lobby ---- */
 function showNet() {
