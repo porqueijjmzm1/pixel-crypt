@@ -7,3 +7,7 @@ Play it: https://porqueijjmzm1.github.io/pixel-crypt/
 ## Multiplayer
 
 Pick **Play with friends**, host a game and send the link or the 5-letter code to up to 3 people. The host's browser runs the world, so the run ends if the host closes the page. Connections are direct (WebRTC through PeerJS), which means players can see each other's IP address.
+
+## Phones and tablets
+
+Open the same page on a touch screen: left thumb moves, right thumb looks, buttons do the rest, and attacks aim themselves. Works sideways and upright, and can be added to the home screen.

@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d1729">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pixel Crypt">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Pixel Crypt</title>
 <meta name="claude:search" content="Pixel Crypt is a third-person 3D roguelike survival game in a chunky low-resolution pixel art style. Pick the crypt or the open plains; every run generates a new large map. You aim a wand with the mouse, hold right click to focus, bunny hop, slide, wall jump, dash and ground pound around slimes, bats, brutes and mages, open treasure chests, grab timed power-ups, choose from over thirty upgrades and abilities, and fight five bosses with health bars.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +20,7 @@
 :root{color-scheme:dark;--ui:#1d1729;--edge:#08060d;--line:#3d3058;--gold:#ffc94a;--hp:#e5484d;--xp:#4fd1ff;--ink:#f4ead6;--dim:#a99fc0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#100c19;color:var(--ink);font:16px/1.4 'Pixelify Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-#cv{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .panel{background:var(--ui);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--line),0 6px 0 var(--edge)}
@@ -119,7 +127,7 @@ p{margin:0 0 14px;color:var(--dim)}
 #tj{right:14px;bottom:20px}#ts{right:92px;bottom:20px}#td{right:14px;bottom:98px}
 #mute{bottom:auto;top:128px}
 #tu{right:92px;bottom:98px}
-.box{max-height:calc(100vh - 32px);overflow:auto}
+.box{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto}
 .keys{grid-template-columns:auto 1fr auto 1fr}
 .keys b{justify-self:start;font-weight:600}
 @media(max-width:640px){#bossbars{top:184px;bottom:auto;width:88vw}.bb p{font-size:19px}.keys{grid-template-columns:auto 1fr}#ups{bottom:176px}}
@@ -167,6 +175,39 @@ p{margin:0 0 14px;color:var(--dim)}
 #over.on{animation:veil .6s ease-out}#over.on .box{animation:drop .5s cubic-bezier(.2,1.3,.4,1)}
 @keyframes veil{from{background-color:#0b081200}}
 @media(prefers-reduced-motion:reduce){#over.on,#over.on .box{animation:none}.card,.card.sel,.card.out,#lvtitle,.up.pop,#ctitle.on b i{animation:none}}
+/* ---- phones and tablets ---- */
+:root{--sl0:env(safe-area-inset-left,0px);--sr0:env(safe-area-inset-right,0px);--st0:env(safe-area-inset-top,0px);--sb0:env(safe-area-inset-bottom,0px)}
+input{user-select:text;-webkit-user-select:text}
+.box,#levelup{touch-action:pan-y;-webkit-overflow-scrolling:touch}#levelup{overflow:auto}
+.only-touch-keys{display:none}.touch .only-touch-keys{display:grid}.only-touch{display:none}.touch .only-touch{display:revert}.touch .no-touch{display:none!important}
+#pz{position:fixed;display:none;width:46px;height:46px;pointer-events:auto;padding:0}#pz::before{content:"";display:block;width:14px;height:16px;margin:auto;border:solid var(--ink);border-width:0 5px}
+body.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.touch #menu .box{display:flex;flex-direction:column}.touch #menu .keys{order:5}.touch #best{order:4}.touch #menu .btn{flex:none}
+@media(max-height:500px){.touch #menu .box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;overflow-x:hidden}.touch #menu .box>*{grid-column:1/-1}.touch #menu .box>.btn{grid-column:auto}}
+.touch #hud{inset:var(--st0) var(--sr0) var(--sb0) var(--sl0)}
+.touch .playing-pz{display:block}
+.touch #mute{top:calc(24px + var(--st0));right:calc(66px + var(--sr0));bottom:auto;width:46px;height:46px}.touch #pz{top:calc(24px + var(--st0));right:calc(12px + var(--sr0))}
+.touch #top{right:126px}.touch #kills{padding:4px 10px;font-size:13px}.touch #kills b{font-size:17px}.touch #kills br{display:none}
+.touch .tb{padding:0;border-radius:18px;opacity:.86}.touch .tb:active,.touch .tb.held{opacity:1;box-shadow:inset 0 0 0 3px var(--gold);transform:translateY(3px)}
+.touch #tj{width:74px;height:74px;right:14px;bottom:16px}.touch #ts{width:64px;height:64px;right:98px;bottom:16px}.touch #tf{width:84px;height:84px;right:14px;bottom:100px;font-size:17px;font-weight:700;color:var(--gold)}.touch #td{width:64px;height:64px;right:108px;bottom:92px}.touch #tu{width:64px;height:64px;right:24px;bottom:196px;overflow:hidden}.touch #ta{width:56px;height:56px;right:108px;bottom:168px}
+#tu u{position:absolute;left:0;right:0;bottom:0;height:0;background:#08060dcc}#tu b{position:relative;font-weight:600}
+.touch #slots,.touch #slots.many{bottom:14px;flex-wrap:wrap;justify-content:center;width:206px;gap:6px}.touch .slot,.touch .many .slot{width:46px;height:46px;padding:5px;opacity:.8}.touch .slot i{display:none}
+.touch #ups{left:12px;bottom:12px;max-width:26vw;gap:4px;opacity:.8}.touch .up{width:28px;height:28px;padding:3px;border-width:2px;box-shadow:none}
+.touch #bossbars{bottom:auto;top:78px;width:min(560px,46vw);gap:8px}.touch .bb p{font-size:18px;margin-bottom:3px}.touch .bb p span{font-size:16px}.touch .bb div{height:8px}.touch .bb small{font-size:13px}
+.touch #team{top:84px;right:12px;width:112px;gap:4px}.touch #team div div{height:7px}
+.touch #trick{font-size:18px;top:62%}
+@media(orientation:portrait){
+.touch #top{right:14px;top:78px;align-items:center}.touch #hpwrap{width:38vw}.touch #timer{position:absolute;left:0;top:-54px;font-size:26px}
+.touch #slots,.touch #slots.many{left:12px;right:12px;width:auto;transform:none;bottom:276px;justify-content:flex-end;max-width:none;flex-wrap:nowrap;gap:4px}.touch .many .slot{width:41px;height:41px;flex:0 1 41px}.card em{align-self:flex-start}
+.touch #ups{bottom:12px;max-width:44vw}.touch #bossbars{top:150px;width:88vw}.touch #team{top:216px}.touch #buffs{top:216px!important}.touch #trick{top:56%}
+}
+@media(max-height:500px){
+.screen{padding:8px}.box{padding:14px 18px;max-height:calc(100dvh - 16px);width:min(640px,100%)}h1{font-size:40px}h2{font-size:28px;margin-bottom:8px}.btn{min-height:46px;margin-top:8px}p{margin-bottom:8px}
+#cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card{flex-direction:column;text-align:center;padding:10px 8px;gap:4px}.card img{width:44px;height:44px}.card b{font-size:16px}.card span{font-size:13px;line-height:1.2}.card kbd{display:none}
+#stats{grid-template-columns:repeat(6,minmax(0,1fr))}#stats b{font-size:20px}#stats div{padding:5px 2px}#ccode{font-size:34px;line-height:1.1}#lvl{width:44px;height:44px;font-size:18px}
+}
+@media(orientation:portrait) and (max-height:740px){.touch .tb{zoom:.78}.touch #slots,.touch #slots.many{bottom:214px}}
+@media(max-height:500px) and (max-width:700px){.touch #bossbars{width:38vw}}
 </style>
 </head>
 <body>
@@ -197,9 +238,12 @@ p{margin:0 0 14px;color:var(--dim)}
   <div id="move"><span id="spd">0</span> <small>speed</small><div id="pips"><span id="pj">Air jump</span><span id="pd">Dash</span><span id="pu">F</span></div></div>
   <button id="td" class="tb panel">Dash</button>
   <button id="ts" class="tb panel">Slide</button>
-  <button id="tu" class="tb panel">Skill</button>
+  <button id="tu" class="tb panel"><u></u><b>Skill</b></button>
+  <button id="tf" class="tb panel">Fire</button>
+  <button id="ta" class="tb panel" aria-pressed="false">Aim</button>
   <button id="tj" class="tb panel">Jump</button>
 </div>
+<button id="pz" class="panel" aria-label="Pause"></button>
 <button id="mute" class="panel" aria-label="Toggle sound">Snd</button>
 <div id="joy"><div id="knob"></div></div>
 
@@ -213,7 +257,14 @@ p{margin:0 0 14px;color:var(--dim)}
       <button class="map" data-map="crypt" aria-pressed="true"><b>The crypt</b><span>Towers, stairs and steep slopes in the dark</span></button>
       <button class="map" data-map="plains" aria-pressed="false"><b>The plains</b><span>A huge open meadow with hills and farms</span></button>
     </div>
-    <div class="keys">
+    <div class="keys only-touch-keys">
+      <b>Left thumb</b><span>Move</span><b>Right thumb</b><span>Look around</span>
+      <b>Fire</b><span>Hold to attack</span><b>Jump</b><span>Hold to keep hopping</span>
+      <b>Slide</b><span>In the air: ground pound</span><b>Jump in air</b><span>Flip or wall jump</span>
+      <b>Dash</b><span>Quick burst</span><b>Skill</b><span>Weapon signature</span>
+      <b>Aim</b><span>Zoom in, tap again to stop</span><b>Weapon icons</b><span>Tap to switch</span>
+    </div>
+    <div class="keys no-touch">
       <b>WASD</b><span>Move</span><b>Mouse</b><span>Look and aim</span>
       <b>Left click</b><span>Hold to attack</span><b>Space</b><span>Jump, hold to bhop</span>
       <b>Space in air</b><span>Flip or wall jump</span><b>Shift / C</b><span>Slide</span>
@@ -224,6 +275,7 @@ p{margin:0 0 14px;color:var(--dim)}
     <button class="btn" id="cont" style="display:none">Continue run</button>
     <button class="btn" id="play">Start run</button>
     <button class="btn alt" id="coopb">Play with friends</button>
+    <button class="btn alt fs only-touch">Full screen</button>
     <div id="best"></div>
   </div>
 </div>
@@ -256,11 +308,14 @@ p{margin:0 0 14px;color:var(--dim)}
 <div id="pause" class="screen">
   <div class="box panel">
     <h2>Paused</h2>
-    <p>Chests under gold beams hold a free upgrade. Glowing cubes are short power-ups. Gain speed in a bhop: hold Space, hold A or D, and turn the mouse the same way. Slide down slopes, then jump to keep the speed. Hold Shift as you land a ground pound to burst into a slide.</p>
-    <label>Mouse sensitivity <input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+    <p class="only-touch">Chests under gold beams hold a free upgrade. Glowing cubes are short power-ups. Hold Jump and steer while turning to build speed. Slide down slopes, then jump to keep it. Hold Slide as you land a ground pound to burst into a slide.</p>
+    <p class="no-touch">Chests under gold beams hold a free upgrade. Glowing cubes are short power-ups. Gain speed in a bhop: hold Space, hold A or D, and turn the mouse the same way. Slide down slopes, then jump to keep the speed. Hold Shift as you land a ground pound to burst into a slide.</p>
+    <label class="only-touch" style="margin-bottom:8px"><input id="auto" type="checkbox" checked> Attack by itself when an enemy is near<br></label>
+    <label>Look sensitivity <input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
     <label style="display:block;margin-top:8px">Pixel size <input id="pxs" type="range" min="1" max="4" step="1" value="2"></label>
     <label style="display:block;margin-top:8px">Camera effects <input id="cfx" type="range" min="0" max="1" step="0.1" value="1"></label>
     <button class="btn" id="resume">Resume</button>
+    <button class="btn alt fs">Full screen</button>
     <button class="btn alt" id="quit">Give up run</button>
   </div>
 </div>
@@ -1006,7 +1061,7 @@ function drawUps() {
 let offer = [];
 function openLevelUp() {
   $('lvtitle').textContent = pending > 0 ? 'Level up!' : 'Treasure!';
-  state = 'level'; firing = aiming = false; edge = 0; unlock();
+  state = 'level'; firing = aiming = held = false; joy.on = false; joy.id = lookT.id = null; joy.x = joy.y = 0; $('joy').style.display = 'none'; $('tf').classList.remove('held'); for (const k in keys) keys[k] = false; edge = 0; unlock();
   const pool = UPS.filter(u => L(u.id) < u.max); offer = [];
   while (offer.length < 3 && pool.length) {
     const w = pool.map(u => u.ab && !L(u.id) ? 1.7 : 1), tot = w.reduce((a, b) => a + b);
@@ -1092,7 +1147,7 @@ let wheelT = 0; addEventListener('wheel', e => { const n = performance.now(); if
 document.addEventListener('contextmenu', e => e.preventDefault());
 const SLIDE = ['ShiftLeft', 'ShiftRight', 'KeyC'], slideHeld = () => state === 'play' && SLIDE.some(k => keys[k]);
 addEventListener('keydown', e => {
-  if (e.target && /^(range|text)$/.test(e.target.type)) return;
+  if (e.target && /^(range|text|checkbox)$/.test(e.target.type)) return;
   const rep = keys[e.code]; keys[e.code] = true;
   if (state === 'play' && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (state === 'level' && /^Digit[123]$/.test(e.code)) pick(+e.code[5] - 1);
@@ -1111,7 +1166,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; firing = aiming = false; if (state === 'intro') endIntro(); if (state === 'play') togglePause(); });
 addEventListener('pointerdown', () => { if (state === 'intro' && intro.t > .3) endIntro(); else if (state === 'dying' && !NET.on && D.t > 1.4) gameOver(); }, true);
 function togglePause() {
-  if (state === 'play') { state = 'pause'; firing = aiming = false; $('pause').querySelector('h2').textContent = NET.on ? 'Menu (the fight goes on)' : 'Paused'; $('quit').textContent = NET.host ? 'End the run for everyone' : NET.on ? 'Leave the group' : 'Give up run'; $('pause').classList.add('on'); unlock(); }
+  if (state === 'play') { state = 'pause'; held = false; for (const k in keys) keys[k] = false; firing = aiming = false; $('pause').querySelector('h2').textContent = NET.on ? 'Menu (the fight goes on)' : 'Paused'; $('quit').textContent = NET.host ? 'End the run for everyone' : NET.on ? 'Leave the group' : 'Give up run'; $('pause').classList.add('on'); unlock(); }
   else if (state === 'pause') { state = 'play'; $('pause').classList.remove('on'); lock(); }
 }
 $('resume').onclick = togglePause;
@@ -1122,7 +1177,27 @@ $('pxs').value = pxSize; $('pxs').addEventListener('input', () => { pxSize = +$(
 $('cfx').value = cfx; $('cfx').addEventListener('input', () => { cfx = +$('cfx').value; try { localStorage.setItem('pixelcrypt-cfx', cfx); } catch (e) {} });
 $('sens').addEventListener('input', () => { sens = +$('sens').value; try { localStorage.setItem('pixelcrypt-sens', sens); } catch (e) {} });
 
-/* touch: left half moves, right half looks, wand aims itself */
+/* ---- phones and tablets ---- */
+let autoHit = true, slowT = 0, slowN = 0, held = false; try { autoHit = localStorage.getItem('pixelcrypt-auto') !== '0'; } catch (e) {}
+function setTouch(on) { touch = on; document.body.classList.toggle('touch', on); $('skip').textContent = on ? 'Tap to skip' : 'Click to skip'; $('chostb').title = ''; }
+const hasMouse = () => matchMedia('(any-pointer:fine)').matches;
+setTouch(matchMedia('(pointer:coarse)').matches && !hasMouse());
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch) { setTouch(true); unlock(); } else if (e.pointerType === 'mouse' && touch && hasMouse()) setTouch(false); }, true);
+const root = document.documentElement, fullOn = () => document.fullscreenElement || document.webkitFullscreenElement, askFull = root.requestFullscreen || root.webkitRequestFullscreen;
+function goFull(on) { try { if (on && !fullOn() && askFull) { const p = askFull.call(root, { navigationUI: 'hide' }); if (p && p.catch) p.catch(none); } else if (!on && fullOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+document.querySelectorAll('.fs').forEach(b => { if (!askFull) b.style.display = 'none'; b.onclick = () => goFull(!fullOn()); });
+addEventListener('fullscreenchange', () => { document.querySelectorAll('.fs').forEach(b => b.textContent = fullOn() ? 'Leave full screen' : 'Full screen'); resize(); });
+let awake = null; async function stayAwake() { try { if (navigator.wakeLock && !awake) { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => awake = null); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'play') togglePause(); joy.on = false; joy.id = lookT.id = null; joy.x = joy.y = 0; $('joy').style.display = 'none'; } else { if (AC && AC.state !== 'running') AC.resume(); if (touch && P && state !== 'menu') stayAwake(); } });
+for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+document.addEventListener('focusin', e => { if (touch && e.target.matches('input[type=text]')) setTimeout(() => e.target.scrollIntoView({ block: 'center' }), 300); });
+$('auto').checked = autoHit; $('auto').addEventListener('change', () => { autoHit = $('auto').checked; try { localStorage.setItem('pixelcrypt-auto', autoHit ? 1 : 0); } catch (e) {} });
+$('pz').onclick = () => togglePause();
+// a phone that cannot keep up gets bigger pixels, which is far less to draw
+function easeUp(ms) { if (!touch || state !== 'play' || document.hidden || ms > 200) return; slowT += ms; if (++slowN < 120) return; const avg = slowT / slowN; slowT = slowN = 0; if (avg > 36 && pxSize < 3) { pxSize++; $('pxs').value = pxSize; resize(); } }
+const buzz = ms => { if (touch && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+
+/* touch: left half moves, right half looks, attacks aim themselves */
 $('slots').addEventListener('pointerdown', e => { const b = e.target.closest('.slot'); if (b) { e.stopPropagation(); pickSlot(+b.dataset.w); } });
 const lookT = { id: null, x: 0, y: 0 };
 cv.addEventListener('pointerdown', e => {
@@ -1132,6 +1207,10 @@ cv.addEventListener('pointerdown', e => {
     const j = $('joy'); j.style.display = 'block'; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; $('knob').style.transform = '';
   } else { lookT.id = e.pointerId; lookT.x = e.clientX; lookT.y = e.clientY; }
 });
+// Fire works as a look pad too: hold it and drag to aim
+$('tf').addEventListener('pointerdown', e => { if (state !== 'play') return; held = true; tapFire = true; $('tf').classList.add('held'); if (lookT.id === null) { lookT.id = e.pointerId; lookT.x = e.clientX; lookT.y = e.clientY; } });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.target === $('tf')) { held = false; $('tf').classList.remove('held'); } });
+$('ta').addEventListener('pointerdown', () => { if (state === 'play') aiming = !aiming; });
 addEventListener('pointermove', e => {
   if (joy.on && e.pointerId === joy.id) {
     let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy), m = 50;
@@ -1318,7 +1397,7 @@ function pickType() {
 function banner(txt) { const b = $('banner'); b.textContent = txt; b.style.opacity = 1; clearTimeout(banner.t); banner.t = setTimeout(() => b.style.opacity = 0, 2200); }
 function bossUI(e) {
     const el = document.createElement('div'); el.className = 'bb'; el.style.setProperty('--c', e.T.col);
-    el.innerHTML = `<p>${e.T.name}<span></span></p><div><i class="gh"></i><i class="fl"></i></div><small>${e.T.tip}</small>`; $('bossbars').appendChild(el);
+    el.innerHTML = `<p>${e.T.name}<span></span></p><div><i class="gh"></i><i class="fl"></i></div><small>${touch ? e.T.tip.replace('Hold right click', 'Tap Aim') : e.T.tip}</small>`; $('bossbars').appendChild(el);
     const mk = document.createElement('div'); mk.className = 'mk'; mk.style.setProperty('--c', e.T.col); mk.textContent = e.T.name; $('marks').appendChild(mk);
     e.ui = { el, mk, gh: el.querySelector('.gh'), fl: el.querySelector('.fl'), n: el.querySelector('span') };
 }
@@ -1584,7 +1663,7 @@ function takeHit(d, src) {
   if (P.inv > 0 || P.dashT > 0 || (state !== 'play' && !(NET.on && state === 'pause'))) return;
   if (src && L('thorns')) damage(src, L('thorns') * 25, 0, 0, 0);
   if (buffs.shield > 0) { buffs.shield--; P.inv = .7; burst(P.x, P.y + 1, P.z, 0x8ff7ff, 14); sfx(900, .2, 'triangle', .06, 300); return; }
-  const dmg = Math.max(1, d - S.armor); P.hp -= dmg; P.inv = .7; shake = .25;
+  const dmg = Math.max(1, d - S.armor); P.hp -= dmg; P.inv = .7; shake = .25; buzz(35);
   $('hurt').style.opacity = .55; setTimeout(() => $('hurt').style.opacity = 0, 120); sfx(140, .2, 'sawtooth', .07, 60);
   if (P.hp <= 0) {
     if (L('phoenix') && !risen) { risen = true; P.hp = S.maxHp * .5; P.inv = 2.5; explode(P.x, P.y, P.z, 9, 120, 14); banner('The phoenix lifts you up'); sfx(300, .7, 'square', .06, 1200); }
@@ -1981,7 +2060,7 @@ function showMaps() { document.querySelectorAll('.map').forEach(b => b.setAttrib
 document.querySelectorAll('.map').forEach(b => b.onclick = () => { if (mapPick === b.dataset.map && menuMap && mapKind === mapPick) return; mapPick = b.dataset.map; if (NET.host) setTimeout(roster); try { localStorage.setItem('pixelcrypt-map', mapPick); } catch (e) {} showMaps(); buildMap(newSeed(), mapPick); menuMap = true; });
 $('tomenu').onclick = () => { const lob = NET.host; if (NET.client) leaveNet(); NET.run = false; clearWorld(); buildMap(newSeed(), mapPick); menuMap = true; state = 'menu'; player.tilt.rotation.set(0, 0, 0); player.g.visible = true; $('over').classList.remove('on'); $('hud').style.display = $('mute').style.display = 'none'; $(lob ? 'coop' : 'menu').classList.add('on'); lobby(); };
 function startRun(saved) {
-  touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches; $('hud').classList.toggle('touch', touch);
+  setTouch(touch); if (touch) { goFull(true); stayAwake(); }
   initAudio(); clearWorld();
   if (saved && saved.seed) { buildMap(saved.seed, saved.map); mapPick = mapKind; showMaps(); } else if (!menuMap || mapKind !== mapPick) buildMap(newSeed(), mapPick);
   menuMap = false; S = freshStats(); ups = {}; P = me = freshPlayer(); yaw = 0; pitch = -.15; firing = tapFire = aiming = false; aimK = 0; comboT = 0;
@@ -2058,7 +2137,7 @@ const TITLE = { crypt: 'The crypt', plains: 'The plains' };
 function startIntro() {
   loot(0); state = 'intro'; const lift = c => c.y - terrainH(c.x, c.z), mark = [...chestSpots].sort((a, b) => lift(b) - lift(a))[0] || { x: 20, y: terrainH(20, 20), z: 20 };
   intro = { t: 0, mark, a: R() * TAU, len: calm ? 2.4 : 6.4, shown: false }; document.body.classList.add('cine'); $('cine').classList.add('on');
-  $('skip').textContent = 'Click to skip'; $('ctitle').querySelector('b').innerHTML = [...TITLE[mapKind]].map((c, i) => `<i style="--i:${i}">${c}</i>`).join(''); const n = chestSpots.length - opened.length;
+  $('skip').textContent = touch ? 'Tap to skip' : 'Click to skip'; $('ctitle').querySelector('b').innerHTML = [...TITLE[mapKind]].map((c, i) => `<i style="--i:${i}">${c}</i>`).join(''); const n = chestSpots.length - opened.length;
   $('ctitle').querySelector('span').textContent = `${n} ${n === 1 ? 'chest lies' : 'chests lie'} hidden here. Something is hunting you.`; sfx(110, 1.6, 'triangle', .07, 55);
 }
 function endIntro() {
@@ -2090,7 +2169,7 @@ function introCam(dt) {
 const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function showBest() { $('best').textContent = best.t ? `Best: ${fmt(best.t)} survived, ${best.kills} kills, level ${best.lvl}` : ''; }
 function gameOver() {
-  $('pause').classList.remove('on'); $('levelup').classList.remove('on'); showNet(); state = 'over'; document.body.classList.remove('cine'); $('cine').classList.remove('on'); firing = false; aiming = false; unlock(); const rec = tPlay > best.t;
+  $('pause').classList.remove('on'); $('levelup').classList.remove('on'); showNet(); state = 'over'; document.body.classList.remove('cine'); $('cine').classList.remove('on'); firing = false; aiming = false; unlock(); held = false; const rec = tPlay > best.t;
   best = { t: Math.max(best.t, tPlay), kills: Math.max(best.kills, kills), lvl: Math.max(best.lvl, level) };
   try { localStorage.setItem('pixelcrypt-best', JSON.stringify(best)); } catch (e) {}
   $('stats').innerHTML = [[fmt(tPlay), 'Survived'], [kills, 'Kills'], [level, 'Level'], [slain, 'Bosses'], [opened.length, 'Chests'], [Object.values(ups).reduce((a, b) => a + b, 0), 'Upgrades']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
@@ -2105,7 +2184,9 @@ function update(dt) {
   heat = Math.max(0, heat - dt * .22);
   tPlay += dt; if (!locked) yaw += edge * 2.6 * sens * dt; aimK = lerp(aimK, aiming && ranged() ? 1 : 0, Math.min(1, dt * 14)); if (!D) { movePlayer(dt); loot(dt); P.hp = Math.min(S.maxHp, P.hp + S.regen * dt); } spawning(dt);
   fireT -= dt; let t = null;
-  if (touch) { t = autoTarget(); if (t && !act && state === 'play' && fireT <= 0 && Math.hypot(t.x - P.x, t.z - P.z) < wRange() + t.e.r) attack(t); }
+  if (touch) { t = autoTarget(); if (t && !act && state === 'play' && fireT <= 0 && (held || tapFire || autoHit && Math.hypot(t.x - P.x, t.z - P.z) < wRange() + t.e.r)) { attack(t); tapFire = false; P.aid = .5; }
+    else if (!t && !act && state === 'play' && fireT <= 0 && (held || tapFire)) { attack(aimPoint()); tapFire = false; }
+    if (t && (P.aid = (P.aid || 0) - dt) > 0 && lookT.id === null) yaw += clamp(angDiff(Math.atan2(t.x - P.x, t.z - P.z), yaw), -1, 1) * Math.min(1, dt * 2.6); }        // the view drifts to what you are fighting
   else { t = aimPoint(); if ((firing || tapFire) && state === 'play' && fireT <= 0 && !act) { attack(t); tapFire = false; } if (ranged() && (firing || aiming)) P.shootT = Math.min(P.shootT, .2); }
   aimE = t && t.e;
   stepFoes(dt);
@@ -2230,7 +2311,7 @@ function placeCamera(dt) {
   // adrenaline: the view stretches, throbs like a heartbeat, and banks into turns
   const throb = Math.max(0, Math.sin(beat)) ** 6 * Math.max(0, adr - .35) * 9, side2 = -P.vx * Math.cos(yaw) + P.vz * Math.sin(yaw);
   roll = lerp(roll, clamp(side2 * .006, -.13, .13) * (.25 + adr) * cfx * (1 - aimK * .8), Math.min(1, dt * 7)); camera.rotateZ(-roll);
-  const f = lerp(72 + clamp((hs() - 9) * .9, 0, 20) + (adr * 15 + throb + kickF) * cfx, 46 + (kickF * .3 + throb * .3) * cfx, aimK); fov = lerp(fov, f, Math.min(1, dt * 14)); camera.fov = fov; camera.updateProjectionMatrix();
+  const f = lerp(72 + clamp((hs() - 9) * .9, 0, 20) + (adr * 15 + throb + kickF) * cfx, 46 + (kickF * .3 + throb * .3) * cfx, aimK); fov = lerp(fov, f + (innerWidth < innerHeight ? 10 * (1 - aimK) : 0), Math.min(1, dt * 14)); camera.fov = fov; camera.updateProjectionMatrix();
 }
 // K holds wind-up, strike and recovery, each 0 to 1; mx blends a joint through those poses
 const phase = A => [ss(0, A.at * .85, A.t), ss(A.at - .07, A.at + .1, A.t), ss(A.at + .28, A.dur, A.t)];
@@ -2346,7 +2427,7 @@ function visuals(dt, t) {
     $('adr').style.opacity = Math.max(0, adr - .3) * .75 * cfx * (.8 + Math.sin(beat) * .2); const sk = Math.round(adr * cfx * 5) / 5; if (sk !== satK && !D) { satK = sk; cv.style.filter = sk ? `saturate(${1 + sk * .5}) contrast(${1 + sk * .1})` : ''; }
     $('hint').style.display = !touch && !locked && state === 'play' ? 'block' : 'none';
     for (const e of bosses) { const k = clamp(e.hp / e.max, 0, 1); e.dT -= .08; if (!(e.dT > 1.4)) e.ghost -= .03; e.ghost = Math.max(k, e.ghost); e.ui.fl.style.width = k * 100 + '%'; e.ui.gh.style.width = e.ghost * 100 + '%'; if (e.dT > 0) e.ui.n.textContent = Math.round(e.dsum); e.ui.n.className = e.dT > 0 ? 'on' : ''; }
-    { const W = WPN[wep], c = sigT[wep]; $('pu').className = c <= 0 ? 'on' : ''; $('pu').textContent = c <= 0 ? `F ${W.sig}` : `${W.sig} ${Math.ceil(c)}s`; document.querySelectorAll('.slot').forEach(b => { b.querySelector('u').style.height = Math.max(0, sigT[b.dataset.w] / WPN[b.dataset.w].cd) * 100 + '%'; }); } $('chn').textContent = `Chests ${opened.length}/${chestSpots.length}`;
+    { const W = WPN[wep], c = sigT[wep]; $('pu').className = c <= 0 ? 'on' : ''; $('pu').textContent = c <= 0 ? `F ${W.sig}` : `${W.sig} ${Math.ceil(c)}s`; document.querySelectorAll('.slot').forEach(b => { b.querySelector('u').style.height = Math.max(0, sigT[b.dataset.w] / WPN[b.dataset.w].cd) * 100 + '%'; }); } $('tu').firstElementChild.style.height = Math.max(0, sigT[wep] / WPN[wep].cd) * 100 + '%'; $('ta').classList.toggle('held', aiming); $('chn').textContent = `Chests ${opened.length}/${chestSpots.length}`;
     const on = Object.keys(buffs).filter(k => buffs[k] > 0), key = on.join(); if (key !== buffKey) { buffKey = key; $('buffs').innerHTML = on.map(k => `<div class="bf"><img src="${iconURL[POW[k].icon]}" alt=""><span>${POW[k].name}<div><i data-k="${k}"></i></div></span></div>`).join(''); }
     for (const i of $('buffs').querySelectorAll('i')) { const k = i.dataset.k; i.style.width = clamp(buffs[k] / (k === 'shield' ? 3 : POW[k].t), 0, 1) * 100 + '%'; }
   }
@@ -2584,14 +2665,14 @@ function showNet() {
 }
 function lobby() {
   $('cjoin').style.display = NET.on ? 'none' : ''; $('clobby').style.display = NET.on ? '' : 'none'; if (!NET.on) return; $('ccode').textContent = NET.code; const l = $('cwho'); l.textContent = ''; for (const [id, n] of NET.list.length ? NET.list : [[0, NET.name]]) { const d = document.createElement('div'); d.textContent = n + (id === 0 ? ' (host)' : '') + (id === NET.id ? ' - you' : ''); d.style.color = MATE[id % 4]; l.appendChild(d); }
-  $('cmaps').style.display = $('cgo').style.display = NET.host ? '' : 'none'; $('chost').textContent = NET.host ? 'Send the link or the code to up to 3 friends. They can also join while you play.' : `Waiting for the host to start (${TITLE[NET.map || 'crypt'].toLowerCase()}).`;
+  $('cmaps').style.display = $('cgo').style.display = NET.host ? '' : 'none'; $('ccopy').textContent = touch && navigator.share ? 'Share invite link' : 'Copy invite link'; $('chost').textContent = NET.host ? 'Send the link or the code to up to 3 friends. They can also join while you play.' + (touch ? ' Keep this page open: leaving the app stops the game for everyone.' : '') : `Waiting for the host to start (${TITLE[NET.map || 'crypt'].toLowerCase()}).`;
 }
 try { $('cname').value = NET.name = localStorage.getItem('pixelcrypt-name') || 'Hero'; } catch (e) { $('cname').value = 'Hero'; }
 $('cname').addEventListener('input', () => { NET.name = cleanName($('cname').value); try { localStorage.setItem('pixelcrypt-name', NET.name); } catch (e) {} });
 const inviteLink = () => location.href.split('#')[0] + '#' + NET.code;
 $('coopb').onclick = () => { $('menu').classList.remove('on'); $('coop').classList.add('on'); say(''); lobby(); };
 $('chostb').onclick = hostGame; $('cjoinb').onclick = joinGame; $('code').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(); }); $('cgo').onclick = hostStart;
-$('ccopy').onclick = async () => { try { await navigator.clipboard.writeText(inviteLink()); say('Link copied.'); } catch (e) { say(inviteLink()); } };
+$('ccopy').onclick = async () => { if (touch && navigator.share) { try { await navigator.share({ title: 'Pixel Crypt', text: `Join my game with code ${NET.code}`, url: inviteLink() }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(inviteLink()); say('Link copied.'); } catch (e) { say(inviteLink()); } };
 $('cback').onclick = () => { leaveNet(); $('coop').classList.remove('on'); $('menu').classList.add('on'); };
 showNet(); lobby(); if (/^#[A-Za-z]{5}$/.test(location.hash)) { $('code').value = location.hash.slice(1).toUpperCase(); $('coopb').onclick(); say('Pick a name, then join.'); }
 
@@ -2599,6 +2680,9 @@ showNet(); lobby(); if (/^#[A-Za-z]{5}$/.test(location.hash)) { $('code').value 
 let last = performance.now();
 const running = () => state === 'play' || NET.on && NET.run && (state === 'level' || state === 'pause' || state === 'dying');
 function step(now, hidden) {
+  if (!hidden) easeUp(now - last);
+  if (touch && state !== 'play' && (joy.on || held || lookT.id !== null)) { joy.on = held = false; joy.id = lookT.id = null; joy.x = joy.y = 0; $('joy').style.display = 'none'; $('tf').classList.remove('held'); }
+  $('pz').style.display = touch && (state === 'play') ? 'block' : 'none';
   const dt = Math.min(NET.on ? .25 : .05, Math.max(0, (now - last) / 1000)); last = now;
   if (running()) { for (let left = dt; left > 1e-5 && running(); left -= 1 / 60) update(Math.min(left, 1 / 60)); }
   const slow = D ? deathStep(dt) : 1; netTick();
